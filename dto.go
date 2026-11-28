@@ -2,7 +2,30 @@ package main
 
 import (
 	"time"
+
+	"zombiezen.com/go/sqlite/sqlitex"
 )
+
+type HandlerParams struct {
+	pool *sqlitex.Pool
+	config *AppConfig
+}
+
+type AppConfig struct {
+	ApiKey string
+	Port int
+	AiKey string
+	AiUrl string
+	AiPrompt string
+	AiModel string
+	IsOnlyAI bool
+	XMin *int
+	XMax *int
+	YMin *int
+	YMax *int
+	ZMin *int
+	ZMax *int
+}
 
 type NewBarrelPost struct {
 	X       *int    `json:"x" binding:"required"`

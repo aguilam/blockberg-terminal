@@ -5,12 +5,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel"
-	"zombiezen.com/go/sqlite/sqlitex"
 )
 var handlerTracer = otel.Tracer("blockberg-terminal/stats/handlers")
 
-func GetAllBarrels(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetAllBarrels(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.barrels.all.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -29,8 +29,9 @@ func GetAllBarrels(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func GetTopSellers(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetTopSellers(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.sellers.top.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -49,8 +50,9 @@ func GetTopSellers(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func GetBarrelsMaxPrices(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetBarrelsMaxPrices(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.barrels.prices.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -69,8 +71,9 @@ func GetBarrelsMaxPrices(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func GetBarrelsMaxBenefit(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetBarrelsMaxBenefit(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.barrels.benefits.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -89,8 +92,9 @@ func GetBarrelsMaxBenefit(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func GetTopSellingBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetTopSellingBarrelItems(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.barrels.items.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -109,8 +113,9 @@ func GetTopSellingBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func GetTopStoredItems(pool *sqlitex.Pool) (func(*gin.Context)) {
+func GetTopStoredItems(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := handlerTracer.Start(ctx.Request.Context(),"stats.items.stored.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())

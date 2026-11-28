@@ -12,8 +12,6 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
-
-	"zombiezen.com/go/sqlite/sqlitex"
 )
 
 var hTraces = otel.Tracer("blockberg-terminal/handlers")
@@ -33,8 +31,9 @@ func getItems() (func(*gin.Context)) {
 	}
 }
 
-func getSnapshots(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getSnapshots(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"snapshots.search.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -70,8 +69,9 @@ func getSnapshots(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getAllTypes(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getAllTypes(args *HandlerParams) (func(*gin.Context)) {
 	return func (ctx *gin.Context)  {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"types.all.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -92,8 +92,9 @@ func getAllTypes(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getType(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getType(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"types.one.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -120,8 +121,9 @@ func getType(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getBarrels(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getBarrels(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"barrels.search.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -157,8 +159,9 @@ func getBarrels(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getBarrel(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getBarrel(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"barrels.one.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -190,7 +193,7 @@ func getBarrel(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getBarrelItems(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
 	    ctx.JSON(200,gin.H{
 	      "items": "items",
@@ -198,8 +201,9 @@ func getBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func getSeller(pool *sqlitex.Pool) (func(*gin.Context)) {
+func getSeller(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"sellers.one.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -226,8 +230,9 @@ func getSeller(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func postBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
+func postBarrelItems(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
 		_,span := hTraces.Start(ctx.Request.Context(),"snapshots.post.handlers")
 		defer span.End()
 		conn, err := pool.Take(ctx.Request.Context())
@@ -259,13 +264,15 @@ func postBarrelItems(pool *sqlitex.Pool) (func(*gin.Context)) {
 	}
 }
 
-func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *int, yMax * int, zMin *int, zMax *int, prompt string, aiKey *string, aiModel *string, aiUrl *string, isOnlyAI bool) (func(*gin.Context)) {
+func postBarrels(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
+		pool := args.pool
+		config := args.config
 		_,span := hTraces.Start(ctx.Request.Context(),"barrels.post.handlers")
 		defer span.End()
 		auth := ctx.GetHeader("Authorization")
-		expected := "Bearer " + *apiKey
-		if *apiKey != "" && auth != expected {
+		expected := "Bearer " + config.ApiKey
+		if config.ApiKey != "" && auth != expected {
 		  	ctx.JSON(http.StatusUnauthorized, gin.H{
 				  "error": "Invalid API key",
 		  	})
@@ -287,19 +294,19 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 		var barrels []AddBarrelStruct
 		var success,aiRecognize,failed int64
 		for _, barrel := range request {
-			if (xMin != nil && *barrel.X < *xMin) || (xMax != nil && *barrel.X > *xMax) {
+			if (config.XMin != nil && *barrel.X < *config.XMin) || (config.XMax != nil && *barrel.X > *config.XMax) {
 				continue
 			}
-			if (yMin != nil && *barrel.Y < *yMin) || (yMax != nil && *barrel.Y > *yMax) {
+			if (config.YMin != nil && *barrel.Y < *config.YMin) || (config.YMax != nil && *barrel.Y > *config.YMax) {
 				continue
 			}
-			if (zMin != nil && *barrel.Z < *zMin) || (zMax != nil && *barrel.Z > *zMax) {
+			if (config.ZMin != nil && *barrel.Z < *config.ZMax) || (config.XMax != nil && *barrel.Z > *config.ZMax) {
 				continue
 			}
 			recognizedBarrel := &RecognizedBarrelItem{}
 			splittedMessage := strings.Split(barrel.Message,"\n")
-		  	if (isOnlyAI) {
-				recBarrel, err := aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,nil)
+		  	if (config.IsOnlyAI) {
+				recBarrel, err := aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,nil)
 				if err != nil {
 					ctx.Error(err)
 					failed++
@@ -312,11 +319,26 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 		  	if len(splittedMessage) == 3{
 				recognizedBarrel.ItemName = splittedMessage[0]
 				benefitParts := strings.Split(strings.ReplaceAll(splittedMessage[1]," ",""), "-")
+				if len(benefitParts) != 2 {
+					newBarrel, err := aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,nil)
+					if newBarrel == nil {
+						failed++
+						continue
+					}
+					if err != nil {
+						ctx.Error(err)
+						failed++
+						continue
+					}
+					recognizedBarrel = newBarrel
+					aiRecognize++
+					goto adding
+				}
 				recognizedBarrel.SellerName = splittedMessage[2]
 				re := regexp.MustCompile("[^0-9]")
 				quantity, err := strconv.ParseInt(re.ReplaceAllString(benefitParts[0],""),10,32)
 				if err != nil {
-					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,err)
+					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,err)
 					if err != nil {
 						ctx.Error(err)
 						failed++
@@ -328,7 +350,7 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 				recognizedBarrel.Quantity = int(quantity);
 				price,err := strconv.ParseInt(re.ReplaceAllString(benefitParts[1],""),10,32)
 				if err != nil {
-					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,err)
+					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,err)
 					if err != nil {
 						ctx.Error(err)
 						failed++
@@ -343,7 +365,7 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 				recognizedBarrel.ItemName = splittedMessage[0] + " " + splittedMessage[1]
 				benefitParts := strings.Split(strings.ReplaceAll(splittedMessage[2]," ",""), "-")
 				if len(benefitParts) != 2 {
-					newBarrel, err := aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,nil)
+					newBarrel, err := aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,nil)
 					if newBarrel == nil {
 						failed++
 						continue
@@ -361,7 +383,7 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 				re := regexp.MustCompile("[^0-9]")
 				quantity, err := strconv.ParseInt(re.ReplaceAllString(benefitParts[0],""),10,32)
 				if err != nil {
-					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,err)
+					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,err)
 					if err != nil {
 						ctx.Error(err)
 						failed++
@@ -373,7 +395,7 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 				recognizedBarrel.Quantity = int(quantity);
 				price,err := strconv.ParseInt(re.ReplaceAllString(benefitParts[1],""),10,32)
 				if err != nil {
-					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,*aiKey,*aiUrl,*aiModel,prompt,err)
+					recognizedBarrel, err = aiFallbackRecognizeBarrel(barrel.Message,config.AiKey,config.AiUrl,config.AiModel,config.AiPrompt,err)
 					if err != nil {
 						ctx.Error(err)
 						failed++
@@ -384,8 +406,8 @@ func postBarrels(pool *sqlitex.Pool,apiKey *string, xMin *int, xMax *int, yMin *
 				}
 				recognizedBarrel.Price = int(price)
 				recognizedBarrel.BenefitRatio = float64(recognizedBarrel.Quantity) / float64(recognizedBarrel.Price)
-		  	} else if *aiKey != "" && *aiUrl != "" && *aiModel != "" {
-				barrel, err := aiBarrelRecognition(*aiKey,*aiUrl,*aiModel,barrel.Message,prompt)
+		  	} else if config.AiKey != "" && config.AiUrl != "" && config.AiModel != "" {
+				barrel, err := aiBarrelRecognition(config.AiKey,config.AiUrl,config.AiModel,barrel.Message,config.AiPrompt)
 				if err != nil {
 				  ctx.Error(err)
 				  failed++

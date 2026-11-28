@@ -39,13 +39,17 @@ func main() {
   yMax = nilCordFlag(yMax)
   zMin = nilCordFlag(zMin)
   zMax = nilCordFlag(zMax)
-
+  appConfig := AppConfig{
+    ApiKey: *apiKey,Port: *port,
+    AiKey: *aiKey,AiUrl: *aiUrl,AiPrompt: prompt,AiModel: *aiModel, IsOnlyAI: *isOnlyAI,
+    XMin: xMin,XMax: xMax,YMin: yMin,YMax: yMax,ZMin: zMin,ZMax: zMax,
+  }
   ctx := context.Background()
 
   shutdown, err := telemetry.Setup(
       ctx,
       "blockberg-terminal",
-      "localhost:4317",
+      "localhost:5317",
   )
   if err != nil {
       log.Fatal(err)
@@ -78,41 +82,41 @@ func main() {
   if err != nil {
     panic("failed to connect database: " + err.Error())
   }
-
+  params := HandlerParams{pool: pool,config: &appConfig}
   router.GET("/ping", ping)
 
   router.GET("/items",getItems())
 
-  router.GET("/snapshots",getSnapshots(pool))
+  router.GET("/snapshots",getSnapshots(&params))
 
-  router.GET("/types",getAllTypes(pool))
+  router.GET("/types",getAllTypes(&params))
 
-  router.GET("/types/:id",getType(pool))
+  router.GET("/types/:id",getType(&params))
 
-  router.GET("/barrels",getBarrels(pool))
+  router.GET("/barrels",getBarrels(&params))
 
-  router.GET("/barrels/:id",getBarrel(pool))
+  router.GET("/barrels/:id",getBarrel(&params))
 
-  router.GET("/barrels/:id/items",getBarrelItems(pool))
+  router.GET("/barrels/:id/items",getBarrelItems(&params))
 
-  router.GET("/seller/:id",getSeller(pool))
+  router.GET("/seller/:id",getSeller(&params))
 
-  router.POST("/barrels/items",postBarrelItems(pool))
+  router.POST("/barrels/items",postBarrelItems(&params))
 
-  router.POST("/barrels",postBarrels(pool,apiKey,xMin,xMax,yMin,yMax,zMin,zMax,prompt,aiKey,aiModel,aiUrl,*isOnlyAI))
+  router.POST("/barrels",postBarrels(&params))
 
-  router.GET("/stats/barrels",GetAllBarrels(pool))
+  router.GET("/stats/barrels",GetAllBarrels(&params))
 
-  router.GET("/stats/sellers/top",GetTopSellers(pool))
+  router.GET("/stats/sellers/top",GetTopSellers(&params))
 
-  router.GET("/stats/items/stored",GetTopStoredItems(pool))
+  router.GET("/stats/items/stored",GetTopStoredItems(&params))
 
-  router.GET("/stats/items/barrels",GetTopSellingBarrelItems(pool))
+  router.GET("/stats/items/barrels",GetTopSellingBarrelItems(&params))
 
-  router.GET("/stats/items/price",GetBarrelsMaxPrices(pool))
+  router.GET("/stats/items/price",GetBarrelsMaxPrices(&params))
 
-  router.GET("/stats/items/benefit",GetBarrelsMaxBenefit(pool))
-  
+  router.GET("/stats/items/benefit",GetBarrelsMaxBenefit(&params))
+
   addr := fmt.Sprintf("127.0.0.1:%d", *port)
   listener, err := net.Listen("tcp", addr)
   if err != nil {
