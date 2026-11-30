@@ -677,3 +677,39 @@ func getBarrelInfo(conn *sqlite.Conn, barrelId int,c *gin.Context) (*BarrelInfo,
 
 	return &barrelInfo, nil
 }
+
+func searchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]Item,error) {
+	_,span := dTracer.Start(c.Request.Context(),"items.all.db")
+	defer span.End()
+	query := `SELECT id, name FROM item WHERE normalized_name LIKE '%' || ? || '%'`
+	var items []Item
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			items = append(items, Item{Id: stmt.ColumnInt32(0),Name: stmt.ColumnText(1)})
+			return nil
+		},
+		Args: []any{itemName},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func searchSellerByName(conn *sqlite.Conn, c *gin.Context, sellerName string) ([]Seller,error) {
+	_,span := dTracer.Start(c.Request.Context(),"seller.search.db")
+	defer span.End()
+	query := `SELECT id, name, minecraft_uuid FROM seller WHERE normalized_name LIKE '%' || ? || '%'`
+	var sellers []Seller
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			sellers = append(sellers, Seller{Id: stmt.ColumnInt32(0),Name: stmt.ColumnText(1),UUID: stmt.ColumnText(2)})
+			return nil
+		},
+		Args: []any{sellerName},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return sellers, nil
+}

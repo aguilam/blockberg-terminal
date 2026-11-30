@@ -85,7 +85,9 @@ func main() {
   params := HandlerParams{pool: pool,config: &appConfig}
   router.GET("/ping", ping)
 
-  router.GET("/items",getItems())
+  router.GET("/items",searchItems(&params))
+  
+  router.GET("/items/:id",getItemInfoHandler(&params))
 
   router.GET("/snapshots",getSnapshots(&params))
 
@@ -98,6 +100,8 @@ func main() {
   router.GET("/barrels/:id",getBarrel(&params))
 
   router.GET("/barrels/:id/items",getBarrelItems(&params))
+  
+  router.GET("/seller/",searchSeller(&params))
 
   router.GET("/seller/:id",getSeller(&params))
 

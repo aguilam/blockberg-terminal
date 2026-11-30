@@ -23,10 +23,26 @@ func ping(ctx *gin.Context) {
 	})
 }
 
-func getItems() (func(*gin.Context)) {
+func searchItems(args *HandlerParams) (func(*gin.Context)) {
 	return func (ctx *gin.Context)  {
+		pool := args.pool
+		_,span := hTraces.Start(ctx.Request.Context(),"items.search.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		query := ctx.Query("query")
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		items,err := searchInItems(conn,ctx,query)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
 		ctx.JSON(200,gin.H{
-			"items": "items",
+			"items": items,
 		})
 	}
 }
@@ -230,6 +246,30 @@ func getSeller(args *HandlerParams) (func(*gin.Context)) {
 	}
 }
 
+func searchSeller(args *HandlerParams) (func(*gin.Context)) {
+	return func (ctx *gin.Context)  {
+		pool := args.pool
+		_,span := hTraces.Start(ctx.Request.Context(),"seller.search.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		query := ctx.Query("query")
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		sellers,err := searchSellerByName(conn,ctx,query)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
+		ctx.JSON(200,gin.H{
+			"sellers": sellers,
+		})
+	}
+}
+
 func postBarrelItems(args *HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
 		pool := args.pool
@@ -294,13 +334,9 @@ func postBarrels(args *HandlerParams) (func(*gin.Context)) {
 		var barrels []AddBarrelStruct
 		var success,aiRecognize,failed int64
 		for _, barrel := range request {
-			if (config.XMin != nil && *barrel.X < *config.XMin) || (config.XMax != nil && *barrel.X > *config.XMax) {
-				continue
-			}
-			if (config.YMin != nil && *barrel.Y < *config.YMin) || (config.YMax != nil && *barrel.Y > *config.YMax) {
-				continue
-			}
-			if (config.ZMin != nil && *barrel.Z < *config.ZMax) || (config.XMax != nil && *barrel.Z > *config.ZMax) {
+			if checkInCoords(*barrel.X,config.XMin,config.XMax) || 
+			   checkInCoords(*barrel.Y,config.YMin,config.YMax) || 
+			   checkInCoords(*barrel.Z,config.ZMin,config.ZMax) {
 				continue
 			}
 			recognizedBarrel := &RecognizedBarrelItem{}

@@ -66,3 +66,7 @@ func aiFallbackRecognizeBarrel(message string, aiKey string, aiUrl string, aiMod
 
     return aiBarrelRecognition(aiKey, aiUrl, aiModel, message, prompt)
 }
+
+func checkInCoords(currentCoord int, minCoord *int, maxCoord *int) bool {
+	return (minCoord != nil && currentCoord < *minCoord) || (maxCoord != nil && currentCoord > *maxCoord)
+}

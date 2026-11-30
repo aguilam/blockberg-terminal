@@ -155,3 +155,9 @@ type AddBarrelStruct struct {
 	BenefitRatio float64
 	BarrelText string
 }
+
+type Seller struct {
+	Id           int32    `json:"id"`
+	Name         string `json:"name"`
+	UUID         string `json:"uuid"`
+}
