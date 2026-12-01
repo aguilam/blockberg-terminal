@@ -14,7 +14,9 @@ type AppConfig struct {
 	AiUrl    string
 	AiPrompt string
 	AiModel  string
+	OtlpUrl string
 	IsOnlyAI bool
+	IsDebug bool
 	XMin     *int
 	XMax     *int
 	YMin     *int

@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
@@ -22,27 +21,26 @@ const unsetCoord = 65531
 func main() {
   appConfig := initConfig()
   ctx := context.Background()
-
-  shutdown, err := telemetry.Setup(
+  if appConfig.OtlpUrl != "" {
+    shutdown, err := telemetry.Setup(
       ctx,
       "blockberg-terminal",
       "localhost:5317",
-  )
-  if err != nil {
-      log.Fatal(err)
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer telemetry.ShutdownTelemetry(shutdown)
   }
-  telemetry.InitMetrics()
-  defer func() {
-      ctx, cancel := context.WithTimeout(
-          context.Background(),
-          5*time.Second,
-      )
-      defer cancel()
+  
+  if appConfig.IsDebug {
+    gin.SetMode(gin.DebugMode)
+  } else {
+    gin.SetMode(gin.ReleaseMode)
+  }
 
-      if err := shutdown(ctx); err != nil {
-          log.Printf("Telemetry shutdown error: %v", err)
-      }
-  }()
+  telemetry.InitMetrics()
+  
   router := gin.New()
 
   router.Use(gin.Logger())
@@ -54,7 +52,9 @@ func main() {
         log.Println("ERROR:", err.Err)
     }
   })
-  router.Use(otelgin.Middleware("blockberg-terminal"))
+  if appConfig.OtlpUrl != "" {
+    router.Use(otelgin.Middleware("blockberg-terminal"))
+  }
   pool,err := InitDB("sqlite.db")
   if err != nil {
     panic("failed to connect database: " + err.Error())

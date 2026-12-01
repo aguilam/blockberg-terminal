@@ -20,6 +20,7 @@ func initConfig() misc.AppConfig {
 	aiUrl := flag.String("ai-url","","AI provider base url")
 	aiPrompt := flag.String("ai-prompt","","Replace base prompt for ai recognition")
 	aiModel := flag.String("ai-model","","Selected AI model name")
+	otlpUrl := flag.String("otlp","","Selected AI model name")
 	xMin := flag.Int("x-min",unsetCoord,"")
 	xMax := flag.Int("x-max",unsetCoord,"")
 	yMin := flag.Int("y-min",unsetCoord,"")
@@ -27,6 +28,7 @@ func initConfig() misc.AppConfig {
 	zMin := flag.Int("z-min",unsetCoord,"")
 	zMax := flag.Int("z-max",unsetCoord,"")
 	isOnlyAI := flag.Bool("only-ai",false,"")
+	isDebug := flag.Bool("debug",false,"")
 	flag.Parse()
 	prompt := ai.DefaultPrompt
 	if *aiPrompt != "" {
@@ -42,6 +44,6 @@ func initConfig() misc.AppConfig {
 	return misc.AppConfig{
 	  ApiKey: *apiKey,Port: *port,
 	  AiKey: *aiKey,AiUrl: *aiUrl,AiPrompt: prompt,AiModel: *aiModel, IsOnlyAI: *isOnlyAI,
-	  XMin: xMin,XMax: xMax,YMin: yMin,YMax: yMax,ZMin: zMin,ZMax: zMax,
+	  XMin: xMin,XMax: xMax,YMin: yMin,YMax: yMax,ZMin: zMin,ZMax: zMax,OtlpUrl: *otlpUrl,IsDebug: *isDebug,
 	}
 }
