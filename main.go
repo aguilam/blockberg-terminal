@@ -1,9 +1,15 @@
 package main
 
 import (
+	"blockberg-terminal/barrelitems"
+	"blockberg-terminal/barrels"
+	"blockberg-terminal/items"
+	"blockberg-terminal/misc"
+	"blockberg-terminal/sellers"
+	"blockberg-terminal/snapshots"
 	"blockberg-terminal/telemetry"
+	"blockberg-terminal/types"
 	"context"
-	"flag"
 	"fmt"
 	"log"
 	"net"
@@ -14,36 +20,7 @@ import (
 )
 const unsetCoord = 65531
 func main() {
-  apiKey := flag.String("api-key","","Key used for add new storages. If not set, anyone can add new storages")
-  port := flag.Int("port",8080,"Server port")
-  aiKey := flag.String("ai-key","","AI provider API key")
-  aiUrl := flag.String("ai-url","","AI provider base url")
-  aiPrompt := flag.String("ai-prompt","","Replace base prompt for ai recognition")
-  aiModel := flag.String("ai-model","","Selected AI model name")
-  xMin := flag.Int("x-min",unsetCoord,"")
-  xMax := flag.Int("x-max",unsetCoord,"")
-  yMin := flag.Int("y-min",unsetCoord,"")
-  yMax := flag.Int("y-max",unsetCoord,"")
-  zMin := flag.Int("z-min",unsetCoord,"")
-  zMax := flag.Int("z-max",unsetCoord,"")
-  isOnlyAI := flag.Bool("only-ai",false,"")
-  flag.Parse()
-  prompt := defaultPrompt
-  if *aiPrompt != "" {
-    prompt = *aiPrompt
-  }
-
-  xMin = nilCordFlag(xMin)
-  xMax = nilCordFlag(xMax)
-  yMin = nilCordFlag(yMin)
-  yMax = nilCordFlag(yMax)
-  zMin = nilCordFlag(zMin)
-  zMax = nilCordFlag(zMax)
-  appConfig := AppConfig{
-    ApiKey: *apiKey,Port: *port,
-    AiKey: *aiKey,AiUrl: *aiUrl,AiPrompt: prompt,AiModel: *aiModel, IsOnlyAI: *isOnlyAI,
-    XMin: xMin,XMax: xMax,YMin: yMin,YMax: yMax,ZMin: zMin,ZMax: zMax,
-  }
+  appConfig := initConfig()
   ctx := context.Background()
 
   shutdown, err := telemetry.Setup(
@@ -82,46 +59,23 @@ func main() {
   if err != nil {
     panic("failed to connect database: " + err.Error())
   }
-  params := HandlerParams{pool: pool,config: &appConfig}
-  router.GET("/ping", ping)
+  params := misc.HandlerParams{Pool: pool, Config: &appConfig}
 
-  router.GET("/items",searchItems(&params))
-  
-  router.GET("/items/:id",getItemInfoHandler(&params))
+  router.GET("/ping", misc.Ping)
 
-  router.GET("/snapshots",getSnapshots(&params))
+  barrels.RegisterBarrelsRoutes(router,&params)
 
-  router.GET("/types",getAllTypes(&params))
+  sellers.RegisterSellersRoutes(router,&params)
 
-  router.GET("/types/:id",getType(&params))
+  barrelitems.RegisterSignsRoutes(router,&params)
 
-  router.GET("/barrels",getBarrels(&params))
+  types.RegisterTypesRoutes(router,&params)
 
-  router.GET("/barrels/:id",getBarrel(&params))
+  items.RegisterItemsRoutes(router,&params)
 
-  router.GET("/barrels/:id/items",getBarrelItems(&params))
-  
-  router.GET("/seller/",searchSeller(&params))
+  snapshots.RegisterSnapshotsRoutes(router,&params)
 
-  router.GET("/seller/:id",getSeller(&params))
-
-  router.POST("/barrels/items",postBarrelItems(&params))
-
-  router.POST("/barrels",postBarrels(&params))
-
-  router.GET("/stats/barrels",GetAllBarrels(&params))
-
-  router.GET("/stats/sellers/top",GetTopSellers(&params))
-
-  router.GET("/stats/items/stored",GetTopStoredItems(&params))
-
-  router.GET("/stats/items/barrels",GetTopSellingBarrelItems(&params))
-
-  router.GET("/stats/items/price",GetBarrelsMaxPrices(&params))
-
-  router.GET("/stats/items/benefit",GetBarrelsMaxBenefit(&params))
-
-  addr := fmt.Sprintf("127.0.0.1:%d", *port)
+  addr := fmt.Sprintf("127.0.0.1:%d", appConfig.Port)
   listener, err := net.Listen("tcp", addr)
   if err != nil {
 		log.Fatalf("Failed to bind port: %v", err)

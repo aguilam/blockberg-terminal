@@ -1,28 +1,15 @@
-package main
+package dto
 
-type BarrelWithCords struct {
-	Id int `json:"id"`
-	X  int `json:"x"`
-	Y  int `json:"y"`
-	Z  int `json:"z"`
-}
-
-type SellerShort struct {
-	Id           int    `json:"id"`
-	Name         string `json:"name"`
-	UUID         string `json:"uuid"`
-	BarrelsCount int    `json:"barrelsCount"`
+type Item struct {
+	Id             int32  `json:"id"`
+	Name           string `json:"name"`
+	NormalizedName string `json:"normalizedName"`
 }
 
 type ItemWithCount struct {
 	Id    int32  `json:"id"`
 	Name  string `json:"name"`
 	Count int    `json:"count"`
-}
-
-type DatedData[T any] struct {
-	Day  string `json:"day"`
-	Data []T    `json:"data"`
 }
 
 type ItemPrice struct {

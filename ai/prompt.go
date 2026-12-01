@@ -1,15 +1,6 @@
-package main
+package ai
 
-import (
-	"context"
-	"encoding/json"
-
-	"github.com/invopop/jsonschema"
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/option"
-	"github.com/openai/openai-go/v3/responses"
-)
-const defaultPrompt = `
+const DefaultPrompt = `
 You are a text recognition system that extracts Minecraft item offers from input text and returns a JSON object.
 - Keep item names in the same language as the input. Do not translate item names. If item is explicitly stated to be free, return price: 0.
 
@@ -151,57 +142,3 @@ Output:
   "price": 5,
   "type_name": "ingredients"
 }`
-
-func GenerateSchema[T any]() map[string]any {
-	reflector := jsonschema.Reflector{
-		AllowAdditionalProperties: false,
-		DoNotReference:            true,
-	}
-	var v T
-	schema := reflector.Reflect(v)
-
-	data, _ := json.Marshal(schema)
-	var result map[string]any
-	json.Unmarshal(data, &result)
-	return result
-}
-
-var RecognizedBarrelSchema = GenerateSchema[AiRecognizedBarrelItem]()
-func aiBarrelRecognition(apiKey string, baseUrl string, model string, message string, prompt string) (*RecognizedBarrelItem, error) {
-	ctx := context.Background()
-	client := openai.NewClient(option.WithBaseURL(baseUrl),option.WithAPIKey(apiKey))
-	resp, err := client.Responses.New(ctx,responses.ResponseNewParams{
-			Instructions: openai.String(prompt),
-			Input: responses.ResponseNewParamsInputUnion{OfString: openai.String(message)},
-			Model: model,
-			Text: responses.ResponseTextConfigParam{
-				Format: responses.ResponseFormatTextConfigParamOfJSONSchema(
-					"barrel_item",
-					RecognizedBarrelSchema,
-				),
-			},
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-	var recognizedBarrel AiRecognizedBarrelItem
-	err = json.Unmarshal([]byte(resp.OutputText()),&recognizedBarrel)
-	if err != nil {
-		return nil,err
-	}
-  var benefitRation float64
-  if recognizedBarrel.Price > 0 {
-    benefitRation = float64(recognizedBarrel.Quantity) / float64(recognizedBarrel.Price)
-  } else {
-    benefitRation = float64(recognizedBarrel.Quantity)
-  }
-	return &RecognizedBarrelItem{
-		SellerName: recognizedBarrel.SellerName,
-		ItemName: recognizedBarrel.ItemName,
-		BenefitRatio: benefitRation,
-		Quantity: int(recognizedBarrel.Quantity),
-		Price: int(recognizedBarrel.Price),
-		TypeName: recognizedBarrel.TypeName,
-	},nil
-}
