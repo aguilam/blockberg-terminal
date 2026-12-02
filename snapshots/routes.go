@@ -7,7 +7,7 @@ import (
 )
 
 func RegisterSnapshotsRoutes(router *gin.Engine,params *misc.HandlerParams) {
-	snapshots := router.Group("/snapshots") 
-	snapshots.GET("/ ",getSnapshots(params))
-	snapshots.POST("/ ",postSnapshot(params))
+	snapshots := router.Group("/snapshots")
+	snapshots.GET("",getSnapshots(params))
+	snapshots.POST("",postSnapshot(params))
 }

@@ -180,18 +180,33 @@ func GetBarrelInfo(conn *sqlite.Conn, barrelId int,c *gin.Context) (*dto.BarrelI
 	return &barrelInfo, nil
 }
 
-func GetBarrelsWithCords(conn *sqlite.Conn,c *gin.Context) ([]dto.BarrelWithCords,error) {
+func GetBarrelsWithCords(conn *sqlite.Conn,c *gin.Context) ([]dto.BarrelWithState,error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"stats.barrels.all.db")
 	defer span.End()
-	query := "SELECT id, x, y, z FROM barrel"
-	barrels := []dto.BarrelWithCords{}
+	query := `SELECT 
+		id, x, y, z, 
+		CASE
+       		WHEN EXISTS (
+       		    SELECT 1 FROM storage_snapshot AS snap
+       		    WHERE snap.barrel_id = barrel.id AND snap.record_date < datetime('now', '-7 days')
+       		) THEN 1
+       		WHEN EXISTS (
+       		    SELECT 1 FROM barrel_item b_i
+       		    WHERE b_i.barrel_id = barrel.id
+       		) THEN 0
+       		ELSE -1
+    	END AS state
+		FROM barrel
+		`
+	barrels := []dto.BarrelWithState{}
 	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			id := stmt.ColumnInt(0)
 			x := stmt.ColumnInt(1)
 			y := stmt.ColumnInt(2)
 			z := stmt.ColumnInt(3)
-			barrel := dto.BarrelWithCords{Id: id,X: x,Y: y,Z: z}
+			state := stmt.ColumnInt(4)
+			barrel := dto.BarrelWithState{Id: id,X: x,Y: y,Z: z,State: state}
 			barrels = append(barrels,barrel)
 			return nil
 		},

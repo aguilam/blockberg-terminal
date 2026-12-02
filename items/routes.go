@@ -9,7 +9,7 @@ import (
 func RegisterItemsRoutes(router *gin.Engine, params *misc.HandlerParams) {
 	items := router.Group("/items")
 
-	items.GET("/",searchItems(params))
+	items.GET("",searchItems(params))
 	items.GET("/:id",getItemInfoHandler(params))
 	items.GET("/stats/stored",GetTopStoredItems(params))
 	items.GET("/stats/barrels",getTopSellingBarrelItems(params))

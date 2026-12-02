@@ -16,6 +16,40 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
+func getSigns(args *misc.HandlerParams) func(*gin.Context) {
+	return func(ctx *gin.Context) {
+		pool := args.Pool
+		_, span := telemetry.HTracer.Start(ctx.Request.Context(), "signs.search.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+
+		query := ctx.Query("query")
+		page := ctx.DefaultQuery("page","0")
+		pageSize := ctx.DefaultQuery("page_size", "10")
+		intPageSize, err := strconv.Atoi(pageSize)
+		if err != nil || intPageSize < 1 {
+			intPageSize = 10
+		}
+		intPage, err := strconv.Atoi(page)
+		if err != nil || intPage < 1 {
+			intPage = 1
+		}
+		intPageSize = min(intPageSize, 100)
+		response, err := db.GetBarrelItemsByQuery(conn, query, intPage, intPageSize, ctx)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		ctx.JSON(200, response)
+	}
+}
+
 func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 	return func(ctx *gin.Context) {
 		pool := args.Pool

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -62,10 +61,6 @@ func getSnapshots(args *misc.HandlerParams) (func(*gin.Context)) {
 		query := ctx.Query("query")
 		page := ctx.Query("page")
 		pageSize := ctx.DefaultQuery("page_size","10")
-		if strings.TrimSpace(query) == "" {
-		  ctx.JSON(400, gin.H{"error": "query is required"})
-		  return
-		}
 		intPageSize, err := strconv.Atoi(pageSize)
 		if err != nil || intPageSize < 1 {
 		  intPageSize = 10

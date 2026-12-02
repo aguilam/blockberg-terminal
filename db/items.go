@@ -14,13 +14,14 @@ func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.It
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "items.all.db")
 	defer span.End()
 	query := `SELECT id, name FROM item WHERE normalized_name LIKE '%' || ? || '%'`
+	normalizedName := misc.NormalizeString(itemName)
 	var items []dto.Item
 	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			items = append(items, dto.Item{Id: stmt.ColumnInt32(0), Name: stmt.ColumnText(1)})
 			return nil
 		},
-		Args: []any{itemName},
+		Args: []any{normalizedName},
 	})
 	if err != nil {
 		return nil, err
@@ -79,7 +80,7 @@ func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemInfo,e
 	defer span.End()
 	query := `SELECT 
 			item.id, item.name,date(b_i.record_date) as day,
-			MIN(b_i.price), AVG(b_i.price), MAX(b_i.price),
+			MIN(b_i.price), AVG(b_i.price), MAX(b_i.price)
 		FROM item 
 		JOIN barrel_item as b_i ON b_i.item_id = item.id 
 		WHERE item.id = ? 
@@ -90,7 +91,7 @@ func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemInfo,e
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			item.Id = stmt.ColumnInt(0)
 			item.Name = stmt.ColumnText(1)
-			price := dto.ItemPrice{Day: stmt.ColumnText(3),Min: stmt.ColumnFloat(5),Average: stmt.ColumnFloat(3),Max: stmt.ColumnFloat(6)}
+			price := dto.ItemPrice{Day: stmt.ColumnText(2),Min: stmt.ColumnFloat(3),Average: stmt.ColumnFloat(4),Max: stmt.ColumnFloat(5)}
 			item.PriceInfo = append(item.PriceInfo, price)
 			return nil
 		},

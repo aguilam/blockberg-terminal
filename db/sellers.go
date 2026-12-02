@@ -13,7 +13,7 @@ import (
 func SearchSellerByName(conn *sqlite.Conn, c *gin.Context, sellerName string) ([]dto.Seller, error) {
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "seller.search.db")
 	defer span.End()
-	query := `SELECT id, name, minecraft_uuid FROM seller WHERE normalized_name LIKE '%' || ? || '%'`
+	query := `SELECT id, username, minecraft_uuid FROM seller WHERE normalized_username LIKE '%' || ? || '%'`
 	var sellers []dto.Seller
 	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
@@ -55,6 +55,31 @@ func CreateSeller(conn *sqlite.Conn, name string, minecraft_id *string, c *gin.C
 		return nil,err
 	}
 	return &id,nil
+}
+
+func GetSellerById(conn *sqlite.Conn,sellerId int, c *gin.Context) (*dto.Seller, error) {
+	_,span := telemetry.DTracer.Start(c.Request.Context(),"seller.search.id.db")
+	defer span.End()
+	var found bool
+	var seller dto.Seller
+	stmt := `
+		SELECT id, username, minecraft_uuid FROM seller
+		WHERE id = ?`
+	err := sqlitex.Execute(conn,stmt,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			seller = dto.Seller{Id: stmt.ColumnInt32(0),Name: stmt.ColumnText(1),UUID: stmt.ColumnText(2)}
+			found = true
+			return nil
+		},
+		Args: []any {sellerId},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil,nil
+	}
+	return &seller, nil
 }
 
 func GetSellerByName(conn *sqlite.Conn,sellerName string, c *gin.Context) (*int32, error) {
