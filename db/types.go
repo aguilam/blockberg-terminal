@@ -40,7 +40,7 @@ func GetItemsByType(conn *sqlite.Conn, typeId int, c *gin.Context) ([]dto.Item, 
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "type.items.db")
 	defer span.End()
 	query := `
-		SELECT id, name, normalized_name 
+		SELECT id, name 
 		FROM item
 		WHERE item.type_id = ?;`
 	var type_items []dto.Item
@@ -49,7 +49,6 @@ func GetItemsByType(conn *sqlite.Conn, typeId int, c *gin.Context) ([]dto.Item, 
 			item := dto.Item{
 				Id:             stmt.ColumnInt32(0),
 				Name:           stmt.ColumnText(1),
-				NormalizedName: stmt.ColumnText(2),
 			}
 			type_items = append(type_items, item)
 			return nil

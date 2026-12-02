@@ -40,7 +40,7 @@ func GetBarrelsBySellerId(conn *sqlite.Conn,sellerId int32, c *gin.Context) ([]d
 		SELECT 
 			b_item.id, b_item.item_id, b_item.barrel_id, b_item.seller_id, b_item.quantity, 
     		b_item.price, b_item.benefit_ratio, b_item.record_date,
-			item.id, item.name, item.normalized_name, item.type_id
+			item.id, item.name
 		FROM barrel_item as b_item
 		JOIN seller ON b_item.seller_id = seller.id
 		JOIN item ON b_item.item_id = item.id
@@ -53,7 +53,6 @@ func GetBarrelsBySellerId(conn *sqlite.Conn,sellerId int32, c *gin.Context) ([]d
 				Item: dto.Item{
 					Id: stmt.ColumnInt32(8),
 					Name: stmt.ColumnText(9),
-					NormalizedName: stmt.ColumnText(10),
 				},
 				Quantity: stmt.ColumnInt32(4),
 				Price: stmt.ColumnInt32(5),

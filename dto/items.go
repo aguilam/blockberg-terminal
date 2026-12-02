@@ -1,9 +1,8 @@
 package dto
 
 type Item struct {
-	Id             int32  `json:"id"`
-	Name           string `json:"name"`
-	NormalizedName string `json:"normalizedName"`
+	Id   int32  `json:"id"`
+	Name string `json:"name"`
 }
 
 type ItemWithCount struct {
@@ -18,8 +17,21 @@ type ItemPrice struct {
 	Average float64 `json:"average"`
 	Max     float64 `json:"max"`
 }
-type ItemInfo struct {
-	Id        int         `json:"id"`
-	Name      string      `json:"name"`
-	PriceInfo []ItemPrice `json:"priceInfo"`
+
+type StoredInfo struct {
+	Day      string `json:"day"`
+	Quantity int    `json:"quantity"`
+}
+
+type SignsInfo struct {
+	Day   string `json:"day"`
+	Count int    `json:"count"`
+}
+
+type ItemStats struct {
+	Id         int          `json:"id"`
+	Name       string       `json:"name"`
+	PriceInfo  []ItemPrice  `json:"priceInfo"`
+	StoredInfo []StoredInfo `json:"storedInfo"`
+	SignsInfo  []SignsInfo  `json:"signsInfo"`
 }

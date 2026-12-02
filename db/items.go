@@ -75,23 +75,34 @@ func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context) (*int32
     return &id, nil
 }
 
-func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemInfo,error){
+func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemStats,error){
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"stats.item.info.db")
 	defer span.End()
 	query := `SELECT 
-			item.id, item.name,date(b_i.record_date) as day,
-			MIN(b_i.price), AVG(b_i.price), MAX(b_i.price)
+			item.id, item.name, DATE(b_i.record_date) as day,
+			MIN(b_i.price), AVG(b_i.price), MAX(b_i.price), COUNT(DISTINCT b_i.id),
+			(
+				SELECT COALESCE(SUM(i_b.quantity),0) 
+				FROM item_in_barrel AS i_b
+				JOIN storage_snapshot as snap ON snap.id = i_b.snapshot_id
+				WHERE i_b.item_id = item.id 
+					AND DATE(snap.record_date) = DATE(b_i.record_date)
+			) AS total_quantity
 		FROM item 
-		JOIN barrel_item as b_i ON b_i.item_id = item.id 
+		JOIN barrel_item as b_i ON b_i.item_id = item.id
 		WHERE item.id = ? 
-		GROUP BY b_i.item_id, date(b_i.record_date)
+		GROUP BY b_i.item_id, DATE(b_i.record_date)
 	`
-	var item dto.ItemInfo
+	var item dto.ItemStats
 	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			item.Id = stmt.ColumnInt(0)
 			item.Name = stmt.ColumnText(1)
 			price := dto.ItemPrice{Day: stmt.ColumnText(2),Min: stmt.ColumnFloat(3),Average: stmt.ColumnFloat(4),Max: stmt.ColumnFloat(5)}
+			signsCount := dto.SignsInfo{Day: stmt.ColumnText(2), Count: stmt.ColumnInt(6)}
+			quantityInfo := dto.StoredInfo{Day: stmt.ColumnText(2), Quantity: stmt.ColumnInt(7)}
+			item.SignsInfo = append(item.SignsInfo, signsCount)
+			item.StoredInfo = append(item.StoredInfo, quantityInfo)
 			item.PriceInfo = append(item.PriceInfo, price)
 			return nil
 		},
