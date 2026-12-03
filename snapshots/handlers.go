@@ -6,6 +6,7 @@ import (
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -30,6 +31,7 @@ func postSnapshot(args *misc.HandlerParams) func(*gin.Context) {
 			ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
+		fmt.Println(request)
 		err = db.PostItemsInBarrel(conn, request, ctx)
 		if err != nil {
 			ctx.Error(err)

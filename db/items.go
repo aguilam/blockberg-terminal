@@ -13,12 +13,12 @@ import (
 func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.Item, error) {
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "items.all.db")
 	defer span.End()
-	query := `SELECT id, name FROM item WHERE normalized_name LIKE '%' || ? || '%'`
+	query := `SELECT id, name,minecraft_id FROM item WHERE normalized_name LIKE '%' || ? || '%'`
 	normalizedName := misc.NormalizeString(itemName)
 	var items []dto.Item
 	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
-			items = append(items, dto.Item{Id: stmt.ColumnInt32(0), Name: stmt.ColumnText(1)})
+			items = append(items, dto.Item{Id: stmt.ColumnInt32(0), Name: stmt.ColumnText(1),MinecraftId: stmt.ColumnText(2)})
 			return nil
 		},
 		Args: []any{normalizedName},
@@ -29,45 +29,57 @@ func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.It
 	return items, nil
 }
 
-func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context) (*int32, error) {
+func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context, minecraftId *string) (*int32, error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"item.get_or_create.db")
 	defer span.End()
     normalizedName := misc.NormalizeString(itemName)
     var id int32
+	var isDBIdNull bool
     var found bool
 
     selectQuery := `
-		SELECT id, name, normalized_name 
+		SELECT id, name, normalized_name, minecraft_id
 		FROM item 
 		WHERE normalized_name = ?;`
     err := sqlitex.Execute(conn, selectQuery, &sqlitex.ExecOptions{
         Args: []any{normalizedName},
         ResultFunc: func(stmt *sqlite.Stmt) error {
         	id = stmt.ColumnInt32(0)
+			isDBIdNull = stmt.ColumnIsNull(3)
             found = true
             return nil
         },
     })
-	if found {
-        return &id, nil
-    }
 
-    if err != nil {
+	if err != nil {
         return nil, err
     }
 
+	if found {
+		if minecraftId != nil && isDBIdNull {
+			err = sqlitex.Execute(conn,
+				`UPDATE item SET minecraft_id = ? WHERE id = ? AND minecraft_id IS NULL`,
+				&sqlitex.ExecOptions{
+					Args: []any{*minecraftId, id},
+				},
+			)
+		}
+		return &id, err
+	}
+
     insertQuery := `
-		INSERT INTO item (name, normalized_name) 
-		VALUES (?, ?) 
-		RETURNING id, name, normalized_name;`
+		INSERT INTO item (name, normalized_name,minecraft_id) 
+		VALUES (?, ?, ?) 
+		RETURNING id, name, minecraft_id;`
 	formatedName := misc.FormatString(itemName)
     err = sqlitex.Execute(conn, insertQuery, &sqlitex.ExecOptions{
-        Args: []any{formatedName, normalizedName},
+        Args: []any{formatedName, normalizedName,*minecraftId},
         ResultFunc: func(stmt *sqlite.Stmt) error {
             id = stmt.ColumnInt32(0)
             return nil
         },
     })
+
     if err != nil {
         return nil, err
     }

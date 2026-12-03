@@ -37,6 +37,7 @@ const initScript = `
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL,
 		normalized_name TEXT NOT NULL,
+		minecraft_id TEXT,
 		type_id INTEGER REFERENCES item_type(id) ON DELETE SET NULL
 	);
 

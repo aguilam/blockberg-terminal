@@ -5,6 +5,7 @@ import "time"
 type ItemInBarrel struct {
 	Name     string `json:"name" binding:"required"`
 	Quantity int32  `json:"quantity" binding:"required"`
+	MinecraftId string `json:"minecraftId" binding:"required"`
 }
 
 type DBItemInBarrel struct {

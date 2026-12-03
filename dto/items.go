@@ -1,8 +1,9 @@
 package dto
 
 type Item struct {
-	Id   int32  `json:"id"`
-	Name string `json:"name"`
+	Id          int32  `json:"id"`
+	Name        string `json:"name"`
+	MinecraftId string `json:"minecraftId"`
 }
 
 type ItemWithCount struct {

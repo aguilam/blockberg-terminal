@@ -166,7 +166,7 @@ func PostItemsInBarrel(conn *sqlite.Conn,items dto.SnapshotPost, c *gin.Context)
 	}
 
 	for _,v := range items.Items {
-		id, err := GetOrCreateItem(conn,v.Name,c)
+		id, err := GetOrCreateItem(conn,v.Name,c, &v.MinecraftId)
 		if err != nil {
 			continue
 		}

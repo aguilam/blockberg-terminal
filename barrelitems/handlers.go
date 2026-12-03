@@ -205,7 +205,7 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 			}
 			sellerId, err := db.GetOrCreateSeller(conn, recognizedBarrel.SellerName, ctx)
 			barrelId, err := db.GetOrCreateBarrel(conn, *barrel.X, *barrel.Y, *barrel.Z, ctx)
-			itemId, err := db.GetOrCreateItem(conn, recognizedBarrel.ItemName, ctx)
+			itemId, err := db.GetOrCreateItem(conn, recognizedBarrel.ItemName, ctx,nil)
 			if err != nil {
 				ctx.Error(err)
 			}
