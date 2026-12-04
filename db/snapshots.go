@@ -33,7 +33,7 @@ func GetItemsSnapshotByQuery(conn *sqlite.Conn, query string, page int, pageSize
 				) AS snapshot_pos,
 				(
                 	SELECT json_group_array(
-                	    json_object('name', sub_i.name, 'quantity', sub_ib.quantity)
+                	    json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
                 	)
                 	FROM item_in_barrel AS sub_ib
                 	JOIN item AS sub_i ON sub_i.id = sub_ib.item_id
