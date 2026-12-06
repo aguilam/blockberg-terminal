@@ -99,9 +99,9 @@ func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemStats,
 				JOIN storage_snapshot as snap ON snap.id = i_b.snapshot_id
 				WHERE i_b.item_id = item.id 
 					AND DATE(snap.record_date) = DATE(b_i.record_date)
-			) AS total_quantity
+			) AS total_quantity,item.minecraft_id
 		FROM item 
-		JOIN barrel_item as b_i ON b_i.item_id = item.id
+		LEFT JOIN barrel_item as b_i ON b_i.item_id = item.id
 		WHERE item.id = ? 
 		GROUP BY b_i.item_id, DATE(b_i.record_date)
 	`
@@ -110,6 +110,7 @@ func GetItemInfo(conn *sqlite.Conn, c *gin.Context, itemId int) (*dto.ItemStats,
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			item.Id = stmt.ColumnInt(0)
 			item.Name = stmt.ColumnText(1)
+			item.MinecraftId = stmt.ColumnText(8)
 			price := dto.ItemPrice{Day: stmt.ColumnText(2),Min: stmt.ColumnFloat(3),Average: stmt.ColumnFloat(4),Max: stmt.ColumnFloat(5)}
 			signsCount := dto.SignsInfo{Day: stmt.ColumnText(2), Count: stmt.ColumnInt(6)}
 			quantityInfo := dto.StoredInfo{Day: stmt.ColumnText(2), Quantity: stmt.ColumnInt(7)}

@@ -4,6 +4,8 @@ import (
 	"blockberg-terminal/dto"
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
+	"encoding/json"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"zombiezen.com/go/sqlite"
@@ -57,22 +59,79 @@ func CreateSeller(conn *sqlite.Conn, name string, minecraft_id *string, c *gin.C
 	return &id,nil
 }
 
-func GetSellerById(conn *sqlite.Conn,sellerId int, c *gin.Context) (*dto.Seller, error) {
+func GetSellerById(conn *sqlite.Conn,sellerId int, c *gin.Context) (*dto.SellerInfo, error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"seller.search.id.db")
 	defer span.End()
 	var found bool
-	var seller dto.Seller
+	var seller dto.SellerInfo
 	stmt := `
-		SELECT id, username, minecraft_uuid FROM seller
-		WHERE id = ?`
+		WITH barrels AS (
+			SELECT * 
+			FROM (
+				SELECT
+					ROW_NUMBER() OVER (
+            			PARTITION BY b_i.barrel_id
+            			ORDER BY b_i.record_date DESC, b_i.id DESC
+        			) AS barrel_pos,
+					b_i.id as sign_id,
+					b_i.price,
+					b_i.quantity,
+					b_i.benefit_ratio, 
+					b_i.seller_id,
+					item.id as item_id, 
+					item.name, 
+					item.minecraft_id,
+					b.id as barrel_id, b.x, b.y, b.z
+				FROM barrel_item as b_i
+				JOIN item ON b_i.item_id = item.id
+				JOIN barrel as b ON b.id = b_i.barrel_id 
+			)
+			WHERE seller_id = ? AND barrel_pos = 1
+		)
+		SELECT 
+			id, username, minecraft_uuid, 
+			COUNT(b.sign_id), 
+    		COALESCE(
+    		    json_group_array(
+    		        json_object(
+    		            'id', b.sign_id,
+    		            'item', json_object(
+    		                'id', b.item_id,
+    		                'name', b.name,
+    		                'minecraftId', b.minecraft_id
+    		            ),
+    		            'barrel', json_object(
+    		                'id', b.barrel_id,
+    		                'x', b.x,
+    		                'y', b.y,
+    		                'z', b.z
+    		            ),
+    		            'quantity', b.quantity,
+    		            'price', b.price,
+    		            'benefitRatio', b.benefit_ratio
+    		        )
+    		    ),
+    		    '[]'
+    		) AS barrels
+		FROM seller
+		LEFT JOIN barrels as b ON 1 = 1
+		WHERE seller.id = ?`
 	err := sqlitex.Execute(conn,stmt,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
-			seller = dto.Seller{Id: stmt.ColumnInt32(0),Name: stmt.ColumnText(1),UUID: stmt.ColumnText(2)}
+			signsRaw := stmt.ColumnText(4)
+			var barrels []dto.BarrelItemWithoutSeller
+			if signsRaw != "" {
+				if err := json.Unmarshal([]byte(signsRaw), &barrels); err != nil {
+					return err
+				}
+			}
+			seller = dto.SellerInfo{Id: stmt.ColumnInt32(0),Name: stmt.ColumnText(1),UUID: stmt.ColumnText(2),CurrentBarrelsCount: stmt.ColumnInt(3),Barrels: barrels}
 			found = true
 			return nil
 		},
-		Args: []any {sellerId},
+		Args: []any {sellerId,sellerId},
 	})
+	fmt.Println(err)
 	if err != nil {
 		return nil, err
 	}

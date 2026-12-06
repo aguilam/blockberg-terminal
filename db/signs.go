@@ -208,24 +208,29 @@ func GetBarrelItemsByQuery(conn *sqlite.Conn, query string, page int, pageSize i
 	var total int;
 
 	sqlite_query := `
-		SELECT id, name, username, price, quantity, x, y, z, benefit_ratio, record_date, snapshots_count FROM (
+		SELECT b_i_id, price, quantity, benefit_ratio, record_date, item_id, name, minecraft_id, seller_id, username, minecraft_uuid, barrel_id, x, y, z FROM (
 		    SELECT 
-		        barrel.id, 
-		        item.name, 
-		        seller.username, 
-		        barrel_item.price, 
+		        barrel_item.id AS b_i_id,
+				barrel_item.price, 
 		        barrel_item.quantity, 
+				barrel_item.benefit_ratio, 
+		        barrel_item.record_date, 
+				item.id AS item_id,
+		        item.name,
+				item.normalized_name,
+				item.minecraft_id,
+				seller.id AS seller_id,
+		        seller.username,
+				seller.minecraft_uuid,
+				barrel.id AS barrel_id,
 		        barrel.x, 
 		        barrel.y, 
-		        barrel.z, 
-		        barrel_item.benefit_ratio, 
-		        barrel_item.record_date, 
-		        item.normalized_name, 
+		        barrel.z,
+				COUNT(snapshot.id) OVER (PARTITION BY barrel_item.barrel_id) AS snapshots_count,
 		        ROW_NUMBER() OVER (
 		            PARTITION BY barrel_item.barrel_id
 		            ORDER BY barrel_item.record_date DESC, barrel_item.id DESC
-		        ) AS barrel_pos,
-		        COUNT(snapshot.id) OVER (PARTITION BY barrel_item.barrel_id) AS snapshots_count
+		        ) AS barrel_pos
 		    FROM item
 		    JOIN barrel_item ON barrel_item.item_id = item.id
 		    JOIN barrel ON barrel.id = barrel_item.barrel_id
@@ -239,18 +244,16 @@ func GetBarrelItemsByQuery(conn *sqlite.Conn, query string, page int, pageSize i
 	`
 	err := sqlitex.Execute(conn,sqlite_query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
-			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(9))
+			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(4))
 			barrel := dto.BarrelItemFull{
 				Id: stmt.ColumnInt(0),
-				Name: stmt.ColumnText(1),
-				Seller: stmt.ColumnText(2),
-				Price: stmt.ColumnInt(3),
-				Quantity: stmt.ColumnInt(4),
-				X: stmt.ColumnInt(5),
-				Y: stmt.ColumnInt(6),
-				Z: stmt.ColumnInt(7),
-				BenefitRatio: float32(stmt.ColumnFloat(8)),
-				SnapshotsCount: stmt.ColumnInt(10),
+				Item: dto.Item{Id: stmt.ColumnInt32(5),Name: stmt.ColumnText(6),MinecraftId: stmt.ColumnText(7)},
+				Seller: dto.Seller{Id: stmt.ColumnInt32(8),Name: stmt.ColumnText(9),UUID: stmt.ColumnText(10)},
+				Price: stmt.ColumnInt(1),
+				Quantity: stmt.ColumnInt(2),
+				Barrel: dto.BarrelWithCords{Id: stmt.ColumnInt(11),X: stmt.ColumnInt(12),Y: stmt.ColumnInt(13),Z: stmt.ColumnInt(14)},
+				BenefitRatio: float32(stmt.ColumnFloat(3)),
+				SnapshotsCount: stmt.ColumnInt(15),
 				RecordDate: record_date,
 			}
 			barrels = append(barrels, barrel)

@@ -30,9 +30,10 @@ type SignsInfo struct {
 }
 
 type ItemStats struct {
-	Id         int          `json:"id"`
-	Name       string       `json:"name"`
-	PriceInfo  []ItemPrice  `json:"priceInfo"`
-	StoredInfo []StoredInfo `json:"storedInfo"`
-	SignsInfo  []SignsInfo  `json:"signsInfo"`
+	Id          int          `json:"id"`
+	Name        string       `json:"name"`
+	MinecraftId string       `json:"minecraftId"`
+	PriceInfo   []ItemPrice  `json:"priceInfo"`
+	StoredInfo  []StoredInfo `json:"storedInfo"`
+	SignsInfo   []SignsInfo  `json:"signsInfo"`
 }
