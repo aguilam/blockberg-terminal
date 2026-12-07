@@ -52,6 +52,53 @@ func getBarrelItems(args *misc.HandlerParams) (func(*gin.Context)) {
 	}
 }
 
+func getBarrelSigns(args *misc.HandlerParams) (func(*gin.Context)) {
+	return func(ctx *gin.Context) {
+		pool := args.Pool
+		_,span := telemetry.HTracer.Start(ctx.Request.Context(),"stats.barrels.signs.handlers")
+		defer span.End()
+		conn,err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		barrelId := ctx.Param("id")
+		intId, err := strconv.Atoi(barrelId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid barrel id"})
+			return
+		}
+		signs,err := db.GetAllBarrelSigns(conn,ctx,intId)
+		ctx.JSON(200,gin.H{"signs": signs})
+	}
+}
+
+
+func getBarrelSnapshots(args *misc.HandlerParams) (func(*gin.Context)) {
+	return func(ctx *gin.Context) {
+		pool := args.Pool
+		_,span := telemetry.HTracer.Start(ctx.Request.Context(),"stats.barrels.snapshots.handlers")
+		defer span.End()
+		conn,err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError,gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		barrelId := ctx.Param("id")
+		intId, err := strconv.Atoi(barrelId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid barrel id"})
+			return
+		}
+		snapshots,err := db.GetAllBarrelSnapshots(conn,ctx,intId)
+		ctx.JSON(200,gin.H{"snapshots": snapshots})
+	}
+}
+
 func getAllBarrels(args *misc.HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
 		pool := args.Pool
