@@ -4,6 +4,8 @@ import (
 	"blockberg-terminal/ai"
 	"blockberg-terminal/misc"
 	"flag"
+	"fmt"
+	"os"
 )
 
 func nilCordFlag(intFlag *int) *int {
@@ -32,9 +34,14 @@ func initConfig() misc.AppConfig {
 	flag.Parse()
 	prompt := ai.DefaultPrompt
 	if *aiPrompt != "" {
-	  prompt = *aiPrompt
+		newPrompt, err := os.ReadFile(*aiPrompt)
+		if err == nil {
+			prompt = string(newPrompt)
+		} else {
+			fmt.Println(err)
+		}
+	  	
 	}
-  
 	xMin = nilCordFlag(xMin)
 	xMax = nilCordFlag(xMax)
 	yMin = nilCordFlag(yMin)
