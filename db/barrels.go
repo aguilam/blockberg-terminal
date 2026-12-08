@@ -236,7 +236,7 @@ func GetAllBarrelSigns(conn *sqlite.Conn, c *gin.Context, barrelId int) ([]dto.B
 		JOIN seller ON seller.id = b_i.seller_id 
 		JOIN item ON item.id = b_i.item_id
 		WHERE b_i.barrel_id = ?
-		ORDER BY b_i.record_date`
+		ORDER BY b_i.record_date DESC`
 	var signs []dto.BarrelItemWithoutBarrel
 	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {

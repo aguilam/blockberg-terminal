@@ -50,6 +50,39 @@ func getSigns(args *misc.HandlerParams) func(*gin.Context) {
 	}
 }
 
+func getSign(args *misc.HandlerParams) func(*gin.Context) {
+	return func(ctx *gin.Context) {
+		pool := args.Pool
+		_, span := telemetry.HTracer.Start(ctx.Request.Context(), "signs.get.handlers")
+		defer span.End()
+		conn,err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		id := ctx.Param("id")
+		intId, err := strconv.Atoi(id)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid barrel id"})
+			return
+		}
+		sign,err := db.GetSign(conn,ctx,intId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		if sign == nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusNotFound, gin.H{"error": "Signs not found"})
+			return
+		}
+		ctx.JSON(200,&sign)
+	}
+}
+
 func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 	return func(ctx *gin.Context) {
 		pool := args.Pool

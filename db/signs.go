@@ -4,6 +4,7 @@ import (
 	"blockberg-terminal/dto"
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -292,6 +293,76 @@ func GetBarrelItemsByQuery(conn *sqlite.Conn, query string, page int, pageSize i
 	return &dto.BarrelItemResponse{Barrels: barrels, Total: total, Page: page, Limit: pageSize}, nil
 }
 
+func GetSign(conn *sqlite.Conn, c *gin.Context, signId int) (*dto.BarrelItemFullInfo,error) {
+	_, span := telemetry.DTracer.Start(c.Request.Context(),"signs.get.db")
+	defer span.End()
+	query := `SELECT 
+			b_i.id,b_i.price,b_i.quantity,b_i.benefit_ratio,b_i.barrel_text,b_i.record_date,
+			item.id,item.name,item.minecraft_id,
+			seller.id,seller.username,seller.minecraft_uuid,
+			barrel.id,barrel.x,barrel.y,barrel.z,
+			(
+				SELECT 
+					json_object('recordDate',strftime('%Y-%m-%dT%H:%M:%fZ', snap.record_date),
+					'items', (
+							SELECT 
+							json_group_array(
+								json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
+							)
+							FROM item_in_barrel AS sub_ib
+							JOIN item AS sub_i ON sub_i.id = sub_ib.item_id
+							WHERE sub_ib.snapshot_id = snap.id
+						)
+					) AS snapshot
+				FROM storage_snapshot AS snap 
+				WHERE snap.barrel_id = barrel.id 
+				ORDER BY snap.record_date DESC
+				LIMIT 1
+			) AS snapshot
+		FROM barrel_item AS b_i
+		JOIN item ON b_i.item_id = item.id
+		JOIN seller ON b_i.seller_id = seller.id
+		JOIN barrel ON b_i.barrel_id = barrel.id
+		WHERE b_i.id = ?`
+	var sign dto.BarrelItemFullInfo
+	found := false
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			recordDate, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(5))
+			raw := stmt.ColumnText(16)
+			var snapshot *dto.ItemsSnapshot
+			if raw != ""  {
+				if err := json.Unmarshal([]byte(raw),&snapshot); err != nil {
+					return err
+				}
+			} else {
+				snapshot = nil
+			}
+			sign = dto.BarrelItemFullInfo{
+				Id: stmt.ColumnInt(0),
+				Price: stmt.ColumnInt(1),
+				Quantity: stmt.ColumnInt(2),
+				BenefitRatio: float32(stmt.ColumnFloat(3)),
+				Message: stmt.ColumnText(4),
+				RecordDate: recordDate,
+				Item: dto.Item{Id: stmt.ColumnInt32(6),Name: stmt.ColumnText(7),MinecraftId: stmt.ColumnText(8)},
+				Seller: dto.Seller{Id: stmt.ColumnInt32(9),Name: stmt.ColumnText(10),UUID: stmt.ColumnText(11)},
+				Barrel: dto.BarrelWithCords{Id: stmt.ColumnInt(12),X: stmt.ColumnInt(13),Y: stmt.ColumnInt(14),Z: stmt.ColumnInt(15)},
+				Snapshot: snapshot,
+			}
+			found = true
+			return nil
+		},
+		Args: []any{signId},
+	})
+	if err != nil {
+		return nil,err
+	}
+	if !found {
+		return nil,nil
+	}
+	return &sign,nil
+}
 
 func GetBarrelsMaxBenefit(conn *sqlite.Conn, c *gin.Context) ([]misc.DatedData[dto.BarrelItem],error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"stats.barrels.benefits.db")

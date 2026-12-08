@@ -20,6 +20,19 @@ type BarrelItem struct {
 	RecordDate   string  `json:"recordDate"`
 }
 
+type BarrelItemFullInfo struct {
+	Id             int       `json:"id"`
+	Item           Item    	 `json:"item"`
+	Seller         Seller    `json:"seller"`
+	Price          int       `json:"price"`
+	Quantity       int       `json:"quantity"`
+	Message 	   string `json:"message"`
+	Barrel BarrelWithCords 	 `json:"barrel"`
+	BenefitRatio   float32   `json:"benefitRatio"`
+	Snapshot *ItemsSnapshot       `json:"snapshot"`
+	RecordDate     time.Time `json:"recordDate"`
+}
+
 type BarrelItemFull struct {
 	Id             int       `json:"id"`
 	Item           Item    	 `json:"item"`
