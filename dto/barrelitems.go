@@ -67,6 +67,17 @@ type BarrelItemWithoutBarrel struct {
 	RecordDate     time.Time `json:"recordDate"`
 }
 
+type BarrelItemWithoutItem struct {
+	Id             int       `json:"id"`
+	Seller         Seller    `json:"seller"`
+	Price          int       `json:"price"`
+	Quantity       int       `json:"quantity"`
+	BenefitRatio   float32   `json:"benefitRatio"`
+	SnapshotsCount int       `json:"snapshotsCount"`
+	Barrel BarrelWithCords 	 `json:"barrel"`
+	RecordDate     time.Time `json:"recordDate"`
+}
+
 type BarrelItemResponse struct {
 	Barrels []BarrelItemFull `json:"barrels"`
 	Total   int              `json:"total"`

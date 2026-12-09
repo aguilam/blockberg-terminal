@@ -10,6 +10,7 @@ type BarrelWithCords struct {
 	Y  int `json:"y"`
 	Z  int `json:"z"`
 }
+
 type BarrelWithState struct {
 	Id int `json:"id"`
 	X  int `json:"x"`
@@ -17,6 +18,7 @@ type BarrelWithState struct {
 	Z  int `json:"z"`
 	State int `json:"state"`
 }
+
 type BarrelInfo struct {
 	Id            int           `json:"id"`
 	BarrelText    string        `json:"barrelText"`

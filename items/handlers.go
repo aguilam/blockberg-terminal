@@ -34,6 +34,64 @@ func searchItems(args *misc.HandlerParams) func(*gin.Context) {
 	}
 }
 
+func getSignsByItem(args *misc.HandlerParams) func(*gin.Context) {
+	return func(ctx *gin.Context) {
+		id := ctx.Param("id")
+		intId, err := strconv.Atoi(id)
+		if err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid item ID"})
+			return
+		}
+		pool := args.Pool
+		_, span := telemetry.HTracer.Start(ctx.Request.Context(), "items.barrels.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		signs, err := db.GetSignsByItem(conn, ctx, intId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		ctx.JSON(200, gin.H{
+			"signs": signs,
+		})
+	}
+}
+
+func getSnapshotsByItem(args *misc.HandlerParams) func(*gin.Context) {
+	return func(ctx *gin.Context) {
+		id := ctx.Param("id")
+		intId, err := strconv.Atoi(id)
+		if err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "Invalid item ID"})
+			return
+		}
+		pool := args.Pool
+		_, span := telemetry.HTracer.Start(ctx.Request.Context(), "items.barrels.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+		snapshots, err := db.GetSnapshotsByItem(conn, ctx, intId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		ctx.JSON(200, gin.H{
+			"snapshots": snapshots,
+		})
+	}
+}
+
 func getItemInfoHandler(args *misc.HandlerParams) (func(*gin.Context)) {
 	return func(ctx *gin.Context) {
 		id, err := strconv.Atoi(ctx.Param("id"))

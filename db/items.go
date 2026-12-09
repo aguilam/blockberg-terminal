@@ -4,6 +4,8 @@ import (
 	"blockberg-terminal/dto"
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
+	"encoding/json"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"zombiezen.com/go/sqlite"
@@ -27,6 +29,84 @@ func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.It
 		return nil, err
 	}
 	return items, nil
+}
+
+func GetSignsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.BarrelItemWithoutItem, error) {
+	_, span := telemetry.DTracer.Start(c.Request.Context(), "items.all.db")
+	defer span.End()
+	query := `SELECT 
+		b_i.id, price,quantity,b_i.benefit_ratio,b_i.record_date,
+		seller.id,seller.username,seller.minecraft_uuid,
+		barrel.id,barrel.x,barrel.y,barrel.z
+		FROM barrel_item AS b_i
+		JOIN seller ON seller.id = b_i.seller_id
+		JOIN barrel ON barrel.id = b_i.barrel_id
+		WHERE b_i.item_id = ?
+		ORDER BY b_i.benefit_ratio`
+	var items []dto.BarrelItemWithoutItem
+	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			recordDate, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(4))
+			items = append(items, dto.BarrelItemWithoutItem{
+				Id: stmt.ColumnInt(0), Price: stmt.ColumnInt(1),Quantity: stmt.ColumnInt(2),BenefitRatio: float32(stmt.ColumnFloat(3)),RecordDate: recordDate,
+				Seller: dto.Seller{Id: stmt.ColumnInt32(5),Name: stmt.ColumnText(6),UUID: stmt.ColumnText(7)},
+				Barrel: dto.BarrelWithCords{Id: stmt.ColumnInt(8),X: stmt.ColumnInt(9),Y: stmt.ColumnInt(10),Z: stmt.ColumnInt(11)},
+			})
+			return nil
+		},
+		Args: []any{itemId},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func GetSnapshotsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.ItemsSnapshot, error) {
+	_, span := telemetry.DTracer.Start(c.Request.Context(), "items.all.db")
+	defer span.End()
+	query := `SELECT 		        
+			snap.record_date,
+			(
+				SELECT json_group_array(
+					json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
+				)
+				FROM item_in_barrel AS sub_ib
+				JOIN item AS sub_i ON sub_i.id = sub_ib.item_id
+				WHERE sub_ib.snapshot_id = snap.id
+			) AS items
+		FROM storage_snapshot as snap
+		WHERE EXISTS (
+			SELECT 1
+			FROM item_in_barrel AS check_ib
+			WHERE check_ib.snapshot_id = snap.id
+			  AND check_ib.item_id = ?
+		)
+		ORDER BY snap.record_date`
+	var snapshots []dto.ItemsSnapshot
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(0))
+			itemsRaw := stmt.ColumnText(1)
+			var items []dto.ItemInBarrel
+			if itemsRaw != "" {
+				if err := json.Unmarshal([]byte(itemsRaw), &items); err != nil {
+					return err
+				}
+			}
+			snapshot := dto.ItemsSnapshot{
+				Items: items,
+				RecordDate: record_date,
+			}
+			snapshots = append(snapshots,snapshot)
+			return nil
+		},
+		Args: []any{itemId},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return snapshots, nil
 }
 
 func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context, minecraftId *string) (*int32, error) {
