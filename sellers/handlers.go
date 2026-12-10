@@ -66,6 +66,27 @@ func getSellerBarrels(args *misc.HandlerParams) func(*gin.Context) {
 	}
 }
 
+func getSellersStats(args *misc.HandlerParams) func(*gin.Context) {
+	return func(ctx *gin.Context) {
+		pool := args.Pool
+		_, span := telemetry.HTracer.Start(ctx.Request.Context(), "sellers.barrels.handlers")
+		defer span.End()
+		conn, err := pool.Take(ctx.Request.Context())
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		defer pool.Put(conn)
+
+		stats, err := db.GetSellersStats(conn, ctx)
+		if err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
+		ctx.JSON(200,stats)
+	}
+}
+
 func searchSeller(args *misc.HandlerParams) func(*gin.Context) {
 	return func(ctx *gin.Context) {
 		pool := args.Pool

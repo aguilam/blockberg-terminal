@@ -167,6 +167,30 @@ func GetSellerByName(conn *sqlite.Conn,sellerName string, c *gin.Context) (*int3
 	return &id, nil
 }
 
+func GetSellersStats(conn *sqlite.Conn,c *gin.Context) (*dto.SellersStats, error) {
+	_,span := telemetry.DTracer.Start(c.Request.Context(),"seller.stats.db")
+	defer span.End()
+	stmt := `
+		SELECT COUNT(id), 
+			(
+				SELECT COUNT(DISTINCT seller.id)
+				FROM seller
+				JOIN barrel_item AS b_i ON b_i.seller_id = seller.id
+				WHERE datetime(b_i.record_date) < datetime('now', '-7 days')
+			)
+		FROM seller`
+	var stats dto.SellersStats
+	err := sqlitex.Execute(conn,stmt,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			stats = dto.SellersStats{SellersCount: stmt.ColumnInt(0),ActiveSellersCount: stmt.ColumnInt(1)}
+			return nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &stats, nil
+}
 
 func GetTopSellers(conn *sqlite.Conn,c *gin.Context) ([]misc.DatedData[dto.SellerShort],error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"stats.sellers.top.db")

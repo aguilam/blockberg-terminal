@@ -21,3 +21,8 @@ type SellerShort struct {
 	UUID         string `json:"uuid"`
 	BarrelsCount int    `json:"barrelsCount"`
 }
+
+type SellersStats struct {
+	SellersCount       int `json:"sellersCount"`
+	ActiveSellersCount int `json:"activeSellers"`
+}

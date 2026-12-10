@@ -192,7 +192,7 @@ func GetBarrelsWithCords(conn *sqlite.Conn,c *gin.Context) ([]dto.BarrelWithStat
        		) THEN 1
        		WHEN EXISTS (
        		    SELECT 1 FROM barrel_item b_i
-       		    WHERE b_i.barrel_id = barrel.id
+       		    WHERE b_i.barrel_id = barrel.id AND b_i.record_date < datetime('now','-7 days')
        		) THEN 0
        		ELSE -1
     	END AS state
