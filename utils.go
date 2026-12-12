@@ -22,7 +22,7 @@ func initConfig() misc.AppConfig {
 	aiUrl := flag.String("ai-url","","AI provider base url")
 	aiPrompt := flag.String("ai-prompt","","Replace base prompt for ai recognition")
 	aiModel := flag.String("ai-model","","Selected AI model name")
-	otlpUrl := flag.String("otlp","","Selected AI model name")
+	otlpUrl := flag.String("otlp","","OTLP url")
 	xMin := flag.Int("x-min",unsetCoord,"")
 	xMax := flag.Int("x-max",unsetCoord,"")
 	yMin := flag.Int("y-min",unsetCoord,"")

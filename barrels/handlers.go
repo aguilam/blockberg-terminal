@@ -71,6 +71,11 @@ func getBarrelSigns(args *misc.HandlerParams) (func(*gin.Context)) {
 			return
 		}
 		signs,err := db.GetAllBarrelSigns(conn,ctx,intId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
 		ctx.JSON(200,gin.H{"signs": signs})
 	}
 }
@@ -95,6 +100,11 @@ func getBarrelSnapshots(args *misc.HandlerParams) (func(*gin.Context)) {
 			return
 		}
 		snapshots,err := db.GetAllBarrelSnapshots(conn,ctx,intId)
+		if err != nil {
+			ctx.Error(err)
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+			return
+		}
 		ctx.JSON(200,gin.H{"snapshots": snapshots})
 	}
 }

@@ -303,16 +303,18 @@ func GetSign(conn *sqlite.Conn, c *gin.Context, signId int) (*dto.BarrelItemFull
 			barrel.id,barrel.x,barrel.y,barrel.z,
 			(
 				SELECT 
-					json_object('recordDate',strftime('%Y-%m-%dT%H:%M:%fZ', snap.record_date),
-					'items', (
-							SELECT 
-							json_group_array(
-								json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
+					json_object(
+						'barrel', json_object('id',barrel.id,'x',barrel.x,'y',barrel.y,'z',barrel.z),
+						'recordDate',strftime('%Y-%m-%dT%H:%M:%fZ', snap.record_date),
+						'items', (
+								SELECT 
+								json_group_array(
+									json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
+								)
+								FROM item_in_barrel AS sub_ib
+								JOIN item AS sub_i ON sub_i.id = sub_ib.item_id
+								WHERE sub_ib.snapshot_id = snap.id
 							)
-							FROM item_in_barrel AS sub_ib
-							JOIN item AS sub_i ON sub_i.id = sub_ib.item_id
-							WHERE sub_ib.snapshot_id = snap.id
-						)
 					) AS snapshot
 				FROM storage_snapshot AS snap 
 				WHERE snap.barrel_id = barrel.id 

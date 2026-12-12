@@ -5,7 +5,6 @@ import (
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
 	"encoding/json"
-	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"zombiezen.com/go/sqlite"
@@ -131,7 +130,6 @@ func GetSellerById(conn *sqlite.Conn,sellerId int, c *gin.Context) (*dto.SellerI
 		},
 		Args: []any {sellerId,sellerId},
 	})
-	fmt.Println(err)
 	if err != nil {
 		return nil, err
 	}

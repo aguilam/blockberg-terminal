@@ -16,13 +16,14 @@ func GetItemsSnapshotByQuery(conn *sqlite.Conn, query string, page int, pageSize
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "snapshots.search.db")
 	defer span.End()
 	normalized_query := misc.NormalizeString(query)
-	var snapshots []dto.ItemsSnapshotSearchResponse
+	var snapshots []dto.ItemsSnapshot
 	offset := (page - 1) * pageSize
 	var total int
 	sqlite_query := `
-		SELECT id,x,y,z, items, record_date FROM (
+		SELECT id,barrel_id,x,y,z, record_date,items FROM (
 			SELECT 
-				snapshot.id, 
+				snapshot.id,
+				barrel.id AS barrel_id,
 				barrel.x, 
 				barrel.y, 
 				barrel.z, 
@@ -56,18 +57,21 @@ func GetItemsSnapshotByQuery(conn *sqlite.Conn, query string, page int, pageSize
 			if err != nil {
 				return err
 			}
-			itemsRaw := stmt.ColumnText(4)
+			itemsRaw := stmt.ColumnText(6)
 			var items []dto.ItemInBarrel
 			if itemsRaw != "" {
 				if err := json.Unmarshal([]byte(itemsRaw), &items); err != nil {
 					return err
 				}
 			}
-			snapshot := dto.ItemsSnapshotSearchResponse{
+			snapshot := dto.ItemsSnapshot{
 				Id:         stmt.ColumnInt(0),
-				X:          stmt.ColumnInt(1),
-				Y:          stmt.ColumnInt(2),
-				Z:          stmt.ColumnInt(3),
+				Barrel: dto.BarrelWithCords{
+					Id: 		stmt.ColumnInt(1),
+					X:          stmt.ColumnInt(2),
+					Y:          stmt.ColumnInt(3),
+					Z:          stmt.ColumnInt(4),
+				},
 				Items:      items,
 				RecordDate: record_date,
 			}

@@ -4,7 +4,6 @@ import (
 	"blockberg-terminal/db"
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -30,7 +29,6 @@ func getSeller(args *misc.HandlerParams) func(*gin.Context) {
 			return
 		}
 		seller, err := db.GetSellerById(conn, intId, ctx)
-		fmt.Println(err)
 		if err != nil {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
 			return

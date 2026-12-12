@@ -22,22 +22,15 @@ type SnapshotPost struct {
 	Items []ItemInBarrel `json:"items" binding:"required"`
 }
 
-type ItemsSnapshotSearchResponse struct {
-	Id         int            `json:"id"`
-	X          int            `json:"x"`
-	Y          int            `json:"y"`
-	Z          int            `json:"z"`
-	Items      []ItemInBarrel `json:"items"`
-	RecordDate time.Time      `json:"recordDate"`
-}
-
 type ItemsSnapshot struct {
+	Id         int            `json:"id"`
+	Barrel BarrelWithCords `json:"barrel"`
 	Items      []ItemInBarrel `json:"items"`
 	RecordDate time.Time      `json:"recordDate"`
 }
 
 type PaginatedSnapshotSearchResponse struct {
-	Items []ItemsSnapshotSearchResponse `json:"items"`
+	Items []ItemsSnapshot `json:"items"`
 	Total   int              `json:"total"`
 	Page    int              `json:"page"`
 	Limit   int              `json:"limit"`

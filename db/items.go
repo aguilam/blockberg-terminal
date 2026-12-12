@@ -67,6 +67,10 @@ func GetSnapshotsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.It
 	defer span.End()
 	query := `SELECT 		        
 			snap.record_date,
+			barrel.id,
+			barrel.x,
+			barrel.y,
+			barrel.z,
 			(
 				SELECT json_group_array(
 					json_object('name', sub_i.name, 'quantity', sub_ib.quantity,'minecraftId',sub_i.minecraft_id)
@@ -76,6 +80,7 @@ func GetSnapshotsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.It
 				WHERE sub_ib.snapshot_id = snap.id
 			) AS items
 		FROM storage_snapshot as snap
+		JOIN barrel ON barrel.id = snap.barrel_id
 		WHERE EXISTS (
 			SELECT 1
 			FROM item_in_barrel AS check_ib
@@ -87,7 +92,7 @@ func GetSnapshotsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.It
 	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(0))
-			itemsRaw := stmt.ColumnText(1)
+			itemsRaw := stmt.ColumnText(5)
 			var items []dto.ItemInBarrel
 			if itemsRaw != "" {
 				if err := json.Unmarshal([]byte(itemsRaw), &items); err != nil {
@@ -96,6 +101,12 @@ func GetSnapshotsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.It
 			}
 			snapshot := dto.ItemsSnapshot{
 				Items: items,
+				Barrel: dto.BarrelWithCords{
+					Id: stmt.ColumnInt(1),
+					X: stmt.ColumnInt(2),
+					Y: stmt.ColumnInt(3),
+					Z: stmt.ColumnInt(4),
+				},
 				RecordDate: record_date,
 			}
 			snapshots = append(snapshots,snapshot)
