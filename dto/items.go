@@ -6,6 +6,13 @@ type Item struct {
 	MinecraftId string `json:"minecraftId"`
 }
 
+type ItemSearchResponse struct {
+	Items []Item `json:"items"`
+	Total int    `json:"total"`
+	Limit int    `json:"limit"`
+	Page  int    `json:"page"`
+}
+
 type ItemWithCount struct {
 	Id    int32  `json:"id"`
 	Name  string `json:"name"`

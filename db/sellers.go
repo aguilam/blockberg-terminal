@@ -11,14 +11,35 @@ import (
 	"zombiezen.com/go/sqlite/sqlitex"
 )
 
-func SearchSellerByName(conn *sqlite.Conn, c *gin.Context, sellerName string) ([]dto.Seller, error) {
+func SearchSellerByName(conn *sqlite.Conn, c *gin.Context, sellerName string,page int, pageSize int) (*dto.SellerSearchResponse, error) {
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "seller.search.db")
 	defer span.End()
-	query := `SELECT id, username, minecraft_uuid FROM seller WHERE normalized_username LIKE '%' || ? || '%'`
+	offset := (page - 1) * pageSize
+	query := `SELECT id, username, minecraft_uuid 
+		FROM seller 
+		WHERE normalized_username
+		LIKE '%' || ? || '%'  
+		LIMIT ?
+		OFFSET ?`
 	var sellers []dto.Seller
 	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
 			sellers = append(sellers, dto.Seller{Id: stmt.ColumnInt32(0), Name: stmt.ColumnText(1), UUID: stmt.ColumnText(2)})
+			return nil
+		},
+		Args: []any{sellerName,pageSize,offset},
+	})
+	if err != nil {
+		return nil, err
+	}
+	query = `SELECT COUNT(*)
+		FROM seller 
+		WHERE normalized_username
+		LIKE '%' || ? || '%'  `
+	var total int
+	err = sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			total = stmt.ColumnInt(0)
 			return nil
 		},
 		Args: []any{sellerName},
@@ -26,7 +47,7 @@ func SearchSellerByName(conn *sqlite.Conn, c *gin.Context, sellerName string) ([
 	if err != nil {
 		return nil, err
 	}
-	return sellers, nil
+	return &dto.SellerSearchResponse{Sellers: sellers,Total: total,Limit: pageSize,Page: page}, nil
 }
 
 func CreateSeller(conn *sqlite.Conn, name string, minecraft_id *string, c *gin.Context) (*int32, error) {

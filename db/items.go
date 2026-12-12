@@ -12,10 +12,16 @@ import (
 	"zombiezen.com/go/sqlite/sqlitex"
 )
 
-func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.Item, error) {
+func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string,page int, pageSize int) (*dto.ItemSearchResponse, error) {
 	_, span := telemetry.DTracer.Start(c.Request.Context(), "items.all.db")
 	defer span.End()
-	query := `SELECT id, name,minecraft_id FROM item WHERE normalized_name LIKE '%' || ? || '%'`
+	offset := (page - 1) * pageSize
+	query := `SELECT 
+		id, name,minecraft_id 
+		FROM item 
+		WHERE normalized_name LIKE '%' || ? || '%'
+		LIMIT ?
+		OFFSET ?`
 	normalizedName := misc.NormalizeString(itemName)
 	var items []dto.Item
 	err := sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
@@ -23,12 +29,26 @@ func SearchInItems(conn *sqlite.Conn, c *gin.Context, itemName string) ([]dto.It
 			items = append(items, dto.Item{Id: stmt.ColumnInt32(0), Name: stmt.ColumnText(1),MinecraftId: stmt.ColumnText(2)})
 			return nil
 		},
+		Args: []any{normalizedName,pageSize,offset},
+	})
+	if err != nil {
+		return nil, err
+	}
+	query = `SELECT COUNT(*)
+		FROM item 
+		WHERE normalized_name LIKE '%' || ? || '%'`
+	var total int
+	err = sqlitex.Execute(conn, query, &sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			total = stmt.ColumnInt(0)
+			return nil
+		},
 		Args: []any{normalizedName},
 	})
 	if err != nil {
 		return nil, err
 	}
-	return items, nil
+	return &dto.ItemSearchResponse{Items: items,Limit: pageSize,Total: total,Page: page}, nil
 }
 
 func GetSignsByItem(conn *sqlite.Conn, c *gin.Context, itemId int) ([]dto.BarrelItemWithoutItem, error) {

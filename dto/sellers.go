@@ -6,6 +6,13 @@ type Seller struct {
 	UUID string `json:"uuid"`
 }
 
+type SellerSearchResponse struct {
+	Sellers []Seller `json:"sellers"`
+	Total   int      `json:"total"`
+	Limit   int      `json:"limit"`
+	Page    int      `json:"page"`
+}
+
 type SellerInfo struct {
 	Id                  int32                     `json:"id"`
 	Name                string                    `json:"name"`
