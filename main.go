@@ -25,7 +25,7 @@ func main() {
     shutdown, err := telemetry.Setup(
       ctx,
       "blockberg-terminal",
-      "localhost:5317",
+      appConfig.OtlpUrl,
     )
     if err != nil {
         log.Fatal(err)
