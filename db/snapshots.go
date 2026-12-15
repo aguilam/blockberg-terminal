@@ -153,6 +153,26 @@ func CreateItemsSnapshot(conn *sqlite.Conn, barrelId int, c *gin.Context) (*int,
 	return &snapshotId, err
 }
 
+func SnapshotExistsToday(conn *sqlite.Conn,c * gin.Context,barrelId int) (bool,error) {
+	query := `SELECT EXISTS(
+		SELECT 1 
+		FROM storage_snapshot as snap
+		WHERE date(snap.record_date) = date('now') AND snap.barrel_id = ?
+		)`
+	var isExists bool
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+            isExists = stmt.ColumnBool(0)
+            return nil
+		},
+		Args: []any{barrelId},
+	})
+	if err != nil {
+		return false,err
+	}
+	return isExists,nil
+}
+
 func PostItemsInBarrel(conn *sqlite.Conn,items dto.SnapshotPost, c *gin.Context) (error) {
 	_,span := telemetry.DTracer.Start(c.Request.Context(),"item_barrel.post.db")
 	defer span.End()
@@ -163,7 +183,13 @@ func PostItemsInBarrel(conn *sqlite.Conn,items dto.SnapshotPost, c *gin.Context)
 	if barrelId == nil{
 		return misc.ErrNotFound;
 	}
-
+	isExists, err := SnapshotExistsToday(conn,c,*barrelId)
+	if err != nil {
+		return err
+	}
+	if isExists {
+		return nil
+	}
 	snapshotId, err := CreateItemsSnapshot(conn, *barrelId,c)
 	if err != nil {
 		return nil

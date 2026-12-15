@@ -209,7 +209,7 @@ func GetBarrelItemsByQuery(conn *sqlite.Conn, query string, page int, pageSize i
 	var total int;
 
 	sqlite_query := `
-		SELECT b_i_id, price, quantity, benefit_ratio, record_date, item_id, name, minecraft_id, seller_id, username, minecraft_uuid, barrel_id, x, y, z FROM (
+		SELECT b_i_id, price, quantity, benefit_ratio, record_date, item_id, name, minecraft_id, seller_id, username, minecraft_uuid, barrel_id, x, y, z, snapshots_count FROM (
 		    SELECT 
 		        barrel_item.id AS b_i_id,
 				barrel_item.price, 
