@@ -31,6 +31,7 @@ func initConfig() misc.AppConfig {
 	zMax := flag.Int("z-max",unsetCoord,"")
 	isOnlyAI := flag.Bool("only-ai",false,"")
 	isDebug := flag.Bool("debug",false,"")
+	isOneDaySign := flag.Bool("one-sign",false,"One sign write in day")
 	flag.Parse()
 	prompt := ai.DefaultPrompt
 	if *aiPrompt != "" {
@@ -51,6 +52,7 @@ func initConfig() misc.AppConfig {
 	return misc.AppConfig{
 	  ApiKey: *apiKey,Port: *port,
 	  AiKey: *aiKey,AiUrl: *aiUrl,AiPrompt: prompt,AiModel: *aiModel, IsOnlyAI: *isOnlyAI,
+	  IsOneDaySign: *isOneDaySign,
 	  XMin: xMin,XMax: xMax,YMin: yMin,YMax: yMax,ZMin: zMin,ZMax: zMax,OtlpUrl: *otlpUrl,IsDebug: *isDebug,
 	}
 }

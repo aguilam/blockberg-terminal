@@ -424,3 +424,23 @@ func GetBarrelsMaxBenefit(conn *sqlite.Conn, c *gin.Context) ([]misc.DatedData[d
 	}
 	return result,nil
 }
+
+func SignExistsToday(conn *sqlite.Conn,c * gin.Context,barrelId int) (bool,error) {
+	query := `SELECT EXISTS(
+		SELECT 1 
+		FROM barrel_item as b_i
+		WHERE date(b_i.record_date) = date('now') AND b_i.barrel_id = ?
+		)`
+	var isExists bool
+	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+            isExists = stmt.ColumnBool(0)
+            return nil
+		},
+		Args: []any{barrelId},
+	})
+	if err != nil {
+		return false,err
+	}
+	return isExists,nil
+}

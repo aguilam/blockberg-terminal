@@ -17,6 +17,7 @@ type AppConfig struct {
 	OtlpUrl string
 	IsOnlyAI bool
 	IsDebug bool
+	IsOneDaySign bool
 	XMin     *int
 	XMax     *int
 	YMin     *int

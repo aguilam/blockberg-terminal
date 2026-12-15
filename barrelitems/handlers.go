@@ -111,13 +111,34 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 		}
 		defer pool.Put(conn)
 		var newBarrels []dto.AddBarrelStruct
-		var success, aiRecognize, failed int64
+		var success, aiRecognize, failed, skipped int64
 		for _, barrel := range request {
 			if misc.CheckInCoords(*barrel.X, config.XMin, config.XMax) ||
 			misc.CheckInCoords(*barrel.Y, config.YMin, config.YMax) ||
 			misc.CheckInCoords(*barrel.Z, config.ZMin, config.ZMax) {
+				skipped++
 				continue
 			}
+
+			barrelId, err := db.GetOrCreateBarrel(conn, *barrel.X, *barrel.Y, *barrel.Z, ctx)
+			if err != nil {
+				failed++
+				ctx.Error(err)
+				continue
+			}
+			if config.IsOneDaySign {
+				isExists, err := db.SignExistsToday(conn,ctx,*barrelId)
+				if err != nil {
+					failed++
+					ctx.Error(err)
+					continue
+				}
+				if isExists {
+					skipped++
+					continue
+				}
+			}
+
 			recognizedBarrel := &dto.RecognizedBarrelItem{}
 			splittedMessage := strings.Split(barrel.Message, "\n")
 			if config.IsOnlyAI {
@@ -237,7 +258,6 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 				continue
 			}
 			sellerId, err := db.GetOrCreateSeller(conn, recognizedBarrel.SellerName, ctx)
-			barrelId, err := db.GetOrCreateBarrel(conn, *barrel.X, *barrel.Y, *barrel.Z, ctx)
 			itemId, err := db.GetOrCreateItem(conn, recognizedBarrel.ItemName, ctx,nil)
 			if err != nil {
 				ctx.Error(err)
@@ -249,6 +269,11 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 		if err != nil {
 			ctx.Error(err)
 		}
+
+		telemetry.RecordsProcessed.Add(ctx, int64(skipped),
+			metric.WithAttributes(attribute.String("result", "skipped")),
+		)
+
 		telemetry.RecordsProcessed.Add(ctx, int64(success),
 			metric.WithAttributes(attribute.String("result", "success")),
 		)
