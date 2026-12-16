@@ -195,7 +195,7 @@ func GetSellersStats(conn *sqlite.Conn,c *gin.Context) (*dto.SellersStats, error
 				SELECT COUNT(DISTINCT seller.id)
 				FROM seller
 				JOIN barrel_item AS b_i ON b_i.seller_id = seller.id
-				WHERE datetime(b_i.record_date) < datetime('now', '-7 days')
+				WHERE datetime(b_i.record_date) >= datetime('now', '-7 days')
 			)
 		FROM seller`
 	var stats dto.SellersStats

@@ -177,6 +177,13 @@ func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context, minecra
 		}
 		return &id, err
 	}
+	var minecraftArg any
+
+	if minecraftId != nil {
+		minecraftArg = *minecraftId
+	} else {
+		minecraftArg = nil
+	}
 
     insertQuery := `
 		INSERT INTO item (name, normalized_name,minecraft_id) 
@@ -184,7 +191,7 @@ func GetOrCreateItem(conn *sqlite.Conn, itemName string, c *gin.Context, minecra
 		RETURNING id, name, minecraft_id;`
 	formatedName := misc.FormatString(itemName)
     err = sqlitex.Execute(conn, insertQuery, &sqlitex.ExecOptions{
-        Args: []any{formatedName, normalizedName,*minecraftId},
+        Args: []any{formatedName, normalizedName,minecraftArg},
         ResultFunc: func(stmt *sqlite.Stmt) error {
             id = stmt.ColumnInt32(0)
             return nil

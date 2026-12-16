@@ -6,10 +6,12 @@ import (
 	"blockberg-terminal/dto"
 	"blockberg-terminal/misc"
 	"blockberg-terminal/telemetry"
+	"context"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
@@ -75,7 +77,6 @@ func getSign(args *misc.HandlerParams) func(*gin.Context) {
 			return
 		}
 		if sign == nil {
-			ctx.Error(err)
 			ctx.JSON(http.StatusNotFound, gin.H{"error": "Signs not found"})
 			return
 		}
@@ -104,7 +105,9 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 			return
 		}
 		telemetry.RecordsReceived.Add(ctx, int64(len(request)))
-		conn, err := pool.Take(ctx.Request.Context())
+		dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx.Request.Context()), 5*time.Minute)
+		defer cancel()
+		conn, err := pool.Take(dbCtx)
 		if err != nil {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
 			return
@@ -261,6 +264,8 @@ func postSigns(args *misc.HandlerParams) func(*gin.Context) {
 			itemId, err := db.GetOrCreateItem(conn, recognizedBarrel.ItemName, ctx,nil)
 			if err != nil {
 				ctx.Error(err)
+				failed++
+				continue
 			}
 			newBarrels = append(newBarrels, dto.AddBarrelStruct{ItemId: itemId, SellerId: sellerId, BarrelId: barrelId, BarrelText: barrel.Message, Quantity: recognizedBarrel.Quantity, Price: recognizedBarrel.Price, BenefitRatio: recognizedBarrel.BenefitRatio})
 			success++

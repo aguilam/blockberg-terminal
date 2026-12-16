@@ -42,8 +42,11 @@ func main() {
   telemetry.InitMetrics()
   
   router := gin.New()
-
-  router.Use(gin.Logger())
+  
+  if appConfig.IsDebug {
+    router.Use(gin.Logger())
+  }
+  
   router.Use(gin.Recovery())
   router.Use(func(ctx *gin.Context) {
     ctx.Next()
