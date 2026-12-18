@@ -22,8 +22,8 @@ type BarrelWithState struct {
 type BarrelInfo struct {
 	Id            int           `json:"id"`
 	BarrelText    string        `json:"barrelText"`
-	Name          string        `json:"name"`
-	Seller        string        `json:"seller"`
+	Item          Item        	`json:"item"`
+	Seller        Seller        `json:"seller"`
 	Price         int           `json:"price"`
 	Quantity      int           `json:"quantity"`
 	BenefitRatio  float32       `json:"benefitRatio"`
@@ -31,5 +31,5 @@ type BarrelInfo struct {
 	Y             int           `json:"y"`
 	Z             int           `json:"z"`
 	RecordDate    time.Time     `json:"recordDate"`
-	ItemsSnapshot ItemsSnapshot `json:"barrelItems"`
+	ItemsSnapshot ItemsSnapshot `json:"lastSnapshot"`
 }

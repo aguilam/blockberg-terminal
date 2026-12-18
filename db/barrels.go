@@ -117,7 +117,11 @@ func GetBarrelInfo(conn *sqlite.Conn, barrelId int,c *gin.Context) (*dto.BarrelI
 	var found bool
 	
 	query := `
-		SELECT barrel.id, bi.barrel_text, item.name, seller.username, bi.price, bi.quantity, bi.benefit_ratio, barrel.x, barrel.y, barrel.z, bi.record_date, snapshot.id, snapshot.record_date, COUNT(DISTINCT item.id)
+		SELECT barrel.id, barrel.x, barrel.y, barrel.z, bi.barrel_text, 
+			item.id, item.name, item.minecraft_id, 
+			seller.id, seller.username,seller.minecraft_uuid, 
+			bi.price, bi.quantity, bi.benefit_ratio, bi.record_date, 
+			snapshot.id, snapshot.record_date
 		FROM barrel
 		JOIN barrel_item bi ON bi.id = (SELECT id FROM barrel_item WHERE barrel_id = ? ORDER BY record_date DESC, id DESC LIMIT 1)
 		JOIN item ON item.id = bi.item_id
@@ -127,20 +131,21 @@ func GetBarrelInfo(conn *sqlite.Conn, barrelId int,c *gin.Context) (*dto.BarrelI
 	`
 	err := sqlitex.Execute(conn,query,&sqlitex.ExecOptions{
 		ResultFunc: func(stmt *sqlite.Stmt) error {
-			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(10))
+			record_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(14))
 			barrelInfo.Id = stmt.ColumnInt(0)
-			barrelInfo.BarrelText = stmt.ColumnText(1)
-			barrelInfo.Name = stmt.ColumnText(2)
-			barrelInfo.Seller = stmt.ColumnText(3)
-			barrelInfo.Price = stmt.ColumnInt(4)
-			barrelInfo.Quantity = stmt.ColumnInt(5)
-			barrelInfo.BenefitRatio = float32(stmt.ColumnFloat(6))
-			barrelInfo.X = stmt.ColumnInt(7)
-			barrelInfo.Y = stmt.ColumnInt(8)
-			barrelInfo.Z = stmt.ColumnInt(9)
+			barrelInfo.X = stmt.ColumnInt(1)
+			barrelInfo.Y = stmt.ColumnInt(2)
+			barrelInfo.Z = stmt.ColumnInt(3)
+			barrelInfo.BarrelText = stmt.ColumnText(4)
+			barrelInfo.Item = dto.Item{Id: stmt.ColumnInt32(5),Name: stmt.ColumnText(6),MinecraftId: stmt.ColumnText(7)}
+			barrelInfo.Seller = dto.Seller{Id: stmt.ColumnInt32(8),Name: stmt.ColumnText(9),UUID: stmt.ColumnText(10)}
+			barrelInfo.Price = stmt.ColumnInt(11)
+			barrelInfo.Quantity = stmt.ColumnInt(12)
+			barrelInfo.BenefitRatio = float32(stmt.ColumnFloat(13))
+
 			barrelInfo.RecordDate = record_date
-			lastSnapshotId = stmt.ColumnInt(11)
-			snapshot_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(12))
+			lastSnapshotId = stmt.ColumnInt(15)
+			snapshot_date, _ := time.Parse("2006-01-02 15:04:05",stmt.ColumnText(16))
 			barrelInfo.ItemsSnapshot.RecordDate = snapshot_date
 			found = true
 			return nil
